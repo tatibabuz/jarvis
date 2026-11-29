@@ -1,0 +1,24 @@
+{
+  "_comment": "Jarvis voice (core/voice.py, core/conversation.py). One voice per language, the same Jarvis persona in both; Turkish always from a natively Turkish-trained model. Candidates and samples: python jarvis.py voice-preview. Models stay outside the repository (models_dir null = %LOCALAPPDATA%\\Jarvis\\models). Answers come from the existing Claude Code profiles; no other AI or speech provider is used.",
+  "voices": {
+    "tr": {"engine": "piper", "model": "tr_TR-fahrettin-medium", "speed": 1.0},
+    "en": {"engine": "kokoro", "model": "bm_george", "speed": 0.95}
+  },
+  "stt_model": "small",
+  "lang_model": "base",
+  "default_language": "tr",
+  "models_dir": null,
+  "vad_threshold": 0.5,
+  "start_ms": 160,
+  "end_silence_ms": 700,
+  "speculate_after_ms": 320,
+  "barge_in_ms": 320,
+  "barge_in_threshold": 0.7,
+  "max_utterance_s": 30,
+  "idle_timeout_s": 45,
+  "filler_after_s": 2.5,
+  "min_avg_logprob": -0.9,
+  "claude_profiles": ["primary", "secondary"],
+  "claude_model": "haiku",
+  "reply_timeout_s": 60
+}

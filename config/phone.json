@@ -1,0 +1,29 @@
+{
+  "_comment": "Phase D telephony (core/phone.py). Phone first: with a provider configured, every approval is called about at once and offered on Telegram only if the call does not settle it. provider null = telephony not configured: Jarvis never places or answers a call and approvals go to Telegram as before. Secrets (owner number, PIN hash, provider credentials) live only in Windows Credential Manager.",
+  "provider": null,
+  "decision_calls": true,
+  "max_attempts": 2,
+  "retry_after_s": 120,
+  "ring_timeout_s": 90,
+  "max_call_s": 600,
+  "min_remaining_s": 180,
+  "pin_attempts": 3,
+  "lockout_after": 5,
+  "lockout_s": 3600,
+  "netgsm": {
+    "_comment": "Used only when provider is \"netgsm\" (core/netgsm.py, core/sip.py). register = Jarvis registers like a softphone from behind the router (no forwarded port); trunk = Netgsm's SIP Trunk forwarding to public_ip:sip_port (needs open UDP ports). Server, codecs, DTMF and dial format follow Netgsm's published guides where documented; the rest is confirmed in the live acceptance test. SIP user name and password: python jarvis.py netgsm-setup (Credential Manager only).",
+    "server": "sip.netgsm.com.tr",
+    "port": 5060,
+    "mode": "register",
+    "allowed_hosts": ["sip.netgsm.com.tr", "185.88.7.189"],
+    "sip_port": 0,
+    "rtp_ports": [40000, 40200],
+    "public_ip": null,
+    "codecs": ["PCMA", "PCMU"],
+    "dtmf_payload_type": 101,
+    "register_expires": 300,
+    "keepalive_s": 25,
+    "dial_format": "national",
+    "ring_s": 45
+  }
+}

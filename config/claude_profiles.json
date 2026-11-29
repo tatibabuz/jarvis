@@ -1,0 +1,17 @@
+{
+  "_comment": "Claude Code profiles Jarvis may launch. Names and directories only; credentials stay in each directory and are never read or copied by Jarvis. config_dir null = Claude Code default location (CLAUDE_CONFIG_DIR unset). expected_account_sha256 is optional: paste the fingerprint printed by `jarvis.py claude-check` to pin the account.",
+  "profiles": [
+    {
+      "name": "primary",
+      "label": "A",
+      "config_dir": null,
+      "expected_account_sha256": null
+    },
+    {
+      "name": "secondary",
+      "label": "B",
+      "config_dir": "~/.claude-account-b",
+      "expected_account_sha256": null
+    }
+  ]
+}

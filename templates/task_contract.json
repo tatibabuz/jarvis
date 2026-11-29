@@ -1,0 +1,12 @@
+{
+  "project_id": "{{PROJECT_ID}}",
+  "task_id": "{{TASK_ID}}",
+  "title": "<TODO: short title from the canonical plan>",
+  "canonical_source": "<TODO: path#heading of the canonical task definition>",
+  "scope": "<TODO: exact scope, copied from the canonical source>",
+  "acceptance_criteria": ["<TODO: one entry per canonical acceptance criterion>"],
+  "allowed_paths": ["<TODO: glob(s) the Writer may change>"],
+  "protected_paths": [],
+  "required_test_commands": [["<TODO: executable>", "<TODO: arg>"]],
+  "baseline_commit": "{{BASELINE_COMMIT}}"
+}

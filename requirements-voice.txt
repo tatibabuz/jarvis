@@ -1,0 +1,6 @@
+# Optional: Jarvis voice (core/voice.py, core/conversation.py). The core runs without these.
+# Models are not pip packages: python jarvis.py voice-setup --download (to %LOCALAPPDATA%\Jarvis\models).
+faster-whisper==1.2.1      # speech recognition (MIT); audio is passed as arrays, never decoded through PyAV
+piper-tts==1.8.0           # Turkish voice: natively trained Piper models (engine GPL-3.0; tr_TR-fahrettin data CC0)
+kokoro-onnx==0.6.1         # English voice: Kokoro-82M bm_george (Apache-2.0) via ONNX
+PyAudio==0.2.14            # this PC's microphone and speaker (voice-chat)

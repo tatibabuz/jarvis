@@ -1,0 +1,26 @@
+{
+  "id": "{{PROJECT_ID}}",
+  "display_name": "{{DISPLAY_NAME}}",
+  "repo_path": "{{REPO_PATH}}",
+  "current_task": null,
+  "last_accepted_commit": null,
+  "authorized_tasks": [],
+  "pending_human_decisions": [],
+  "protected_files": [],
+  "context": {
+    "build_plan": null,
+    "task_heading_prefix": "## ",
+    "adr_index": null,
+    "issue_log": null,
+    "issue_log_tail_chars": 12000,
+    "max_section_chars": 16000
+  },
+  "review": {
+    "profile": "primary",
+    "model": null,
+    "timeout_s": 600
+  },
+  "default_writer": null,
+  "default_reviewer": null,
+  "default_test_commands": []
+}

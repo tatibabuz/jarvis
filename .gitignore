@@ -1,0 +1,43 @@
+# Runtime state: SQLite DB, Claude run evidence, locks, snapshots
+state/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.lock
+
+# Business research reports and screenshots (core/research.py)
+raporlar/
+
+# Logs
+logs/
+*.log
+
+# Secrets, credentials, tokens (Jarvis keeps secrets in Windows Credential Manager only)
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+.credentials.json
+credentials.json
+secrets/
+*.secret
+*token*.json
+.claude.json
+
+# Local machine configuration (account fingerprints / profile pins)
+*.local.json
+config/local/
+.claude/settings.local.json
+
+# Python
+*.pyc
+__pycache__/
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
