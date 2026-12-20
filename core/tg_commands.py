@@ -40,7 +40,8 @@ from .config import PROJECTS_DIR, list_project_ids
 from .planning import is_continuation
 from .state import ProjectState
 
-HELP = ["Benimle doğal dille konuşabilirsiniz (Türkçe/English): durum, sıradaki iş, kararlar, yeni görevler. "
+HELP = ["Benimle doğal dille konuşabilirsiniz (Türkçe/English): durum, sıradaki iş, kararlar, yeni görevler, "
+        "bilgisayarı sakin ya da odak moduna almak. "
         "Aşağıdaki komutlar yalnızca kısayoldur.",
         "/projeler — kayıtlı projeler", "/sec <proje> — etkin projeyi seç", "/durum [proje] — proje durumu",
         "/onaylar [proje] — bekleyen onaylar", "/beklemeler — limit beklemeleri",

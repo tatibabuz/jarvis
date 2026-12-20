@@ -7,7 +7,8 @@ committed without your approval.
 
 *Türkçe özet: Telegram'dan doğal dille konuştuğunuz, kendi bilgisayarınızda çalışan bir yazılım asistanı. Claude
 Code ile işi bir oturumda yaptırır, ayrı ve salt okunur bir oturumda kontrol ettirir, testleri kendisi çalıştırır;
-onayınız olmadan hiçbir şeyi commit'lemez.*
+onayınız olmadan hiçbir şeyi commit'lemez. Bilgisayarı siz yokken sakin moda alır, çalışırken de kullanmadığınız
+programları kapatır: [Güç modları](docs/POWER_MODES.tr.md).*
 
 ## What it does
 
@@ -26,24 +27,32 @@ onayınız olmadan hiçbir şeyi commit'lemez.*
   browser (phone and desktop screenshots) and sends a report of what could be improved or offered.
 - **Any question.** General questions are answered directly; questions that need current facts (rates, weather,
   results) are looked up on the web, with sources.
+- **A quiet or a focused PC.** Say you are heading out and Jarvis closes the listed programs and saves power; ask it to
+  focus and it keeps everything you are working with and closes the rest, then puts it all back. It learns your
+  rules and never forces a program to close. See [Power modes](docs/POWER_MODES.md)
+  ([Türkçe](docs/POWER_MODES.tr.md)).
 - **Optional:** phone calls for approvals (Netgsm SIP) and a local Turkish/English voice.
 
 ## Requirements
 
 - Windows 10/11, Python 3.12
-- Claude Code with a Claude subscription (Pro/Max), logged in; one or two accounts
+- Git, and Claude Code with a Claude subscription (Pro/Max), logged in; one or two accounts
 - A dedicated Telegram bot (from [@BotFather](https://t.me/BotFather))
 - Chrome or Edge, only for the website screenshots
 
 ## Getting started
 
+**Follow the [installation guide](docs/INSTALL.md)**: it goes step by step from an empty folder to your first task. In
+short:
+
 ```powershell
-python -m venv .venv
+git clone https://github.com/tatibabuz/jarvis.git C:\jarvis
+cd C:\jarvis
+py -3.12 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python jarvis.py setup          # Telegram bot token and your chat (stored in Windows Credential Manager)
-.venv\Scripts\python jarvis.py profiles       # checks the Claude accounts in config/claude_profiles.json
-.venv\Scripts\python jarvis.py project-register <id> --repo <folder> --name <Name>   # approve it on Telegram
-.venv\Scripts\python jarvis.py startup install   # start `serve` at logon (Task Scheduler)
+.venv\Scripts\python jarvis.py claude-check      # the Claude accounts in config/claude_profiles.json
+.venv\Scripts\python jarvis.py setup             # Telegram bot token and your chat (Windows Credential Manager)
+.venv\Scripts\python jarvis.py startup install   # start Jarvis at logon (Task Scheduler)
 ```
 
 Then talk to your bot. `jarvis.py --help` lists every command.
@@ -62,4 +71,5 @@ Then talk to your bot. `jarvis.py --help` lists every command.
 .venv\Scripts\python -m unittest discover -s tests -p "test_*.py"
 ```
 
-The tests use a fake Claude and need no internet or Claude account.
+The tests use a fake Claude and need no internet or Claude account. The real-voice tests in `test_voice` and
+`test_netgsm` also need the optional voice packages and models (`requirements-voice.txt`).

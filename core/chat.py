@@ -15,7 +15,8 @@ Authority (deterministic; the model only proposes)
   functions: plan the project's next task (remote.submit kind=next), describe new work (remote.submit), answer
   the open question or decision (remote.answer_info: an option number, "beklet" or the owner's own words
   verbatim), cancel a request that has not started (remote.cancel), ask for the commit approval
-  (commit_flow.propose) or the continuation approval (remote.continue_task), check or take over the owner's
+  (commit_flow.propose) or the continuation approval (remote.continue_task), set a power mode of this computer
+  (core/power.py: reversible, closes programs only politely), check or take over the owner's
   manual Claude Code work (remote.submit kind=manual; core/manual_work.py). Each of these at most creates an
   approval message; work starts and commits happen only through its single-use buttons, with ONE exception (owner
   requirement 2026-10-22): the planned next task of a project's roadmap that Jarvis proposed and asked about
@@ -44,6 +45,7 @@ Claude unavailable
 """
 from __future__ import annotations
 import json
+import logging
 import re
 import shutil
 import sqlite3
@@ -58,12 +60,13 @@ from .db import transaction
 from .redact import redact
 from .telegram import DETAILS
 
+log = logging.getLogger("jarvis.chat")
 HISTORY_TURNS = 16
 RETRY_MAX_MIN = 60          # back-off cap while Claude cannot interpret queued messages
 INTENTS = ("talk", "continue_plan", "new_task", "answer_pending", "cancel_request", "request_commit", "resume_run",
            "repropose_request", "check_manual_work", "take_over_manual_work", "start_next_task",
            "decline_next_task", "session_status", "project_progress", "assign_commit", "research_business",
-           "web_question")
+           "web_question", "power_mode")
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
@@ -82,6 +85,11 @@ SCHEMA = {
         "commit": {"type": ["string", "null"]},
         "subject": {"type": ["string", "null"]},
         "question": {"type": ["string", "null"]},
+        "power_action": {"type": ["string", "null"]},
+        "programs": {"type": ["array", "null"], "items": {"type": "string"}},
+        "only": {"type": ["boolean", "null"]},
+        "close_programs": {"type": ["array", "null"], "items": {"type": "string"}},
+        "layout": {"type": ["string", "null"]},
     },
 }
 SYSTEM = """You are J.A.R.V.I.S., the owner's personal assistant (software development first, and anything else they
@@ -193,6 +201,36 @@ Choose exactly one intent:
   which team); add nothing the owner did not ask. Jarvis looks it up and writes the answer in 1–2 minutes; the
   reply says so in one short sentence and gives no figure itself. A business's own website and what could be
   offered to it is research_business, not this.
+- power_mode: the owner wants this computer itself made quiet, focused, normal again, or programs of it closed, in any
+  wording. `records.computer` shows its mode and its running applications; `reasons` says why one is in use (front, used
+  = used lately, call, audio = audible,
+  working = busy even under other windows), none = the owner is not working with it. Leave
+  `project` null. Set `power_action`:
+  "standby" = the owner leaves or stops using the PC and wants it quiet but reachable ("ben çıkıyorum, bilgisayar
+  sakin kalsın", "I'm heading out, keep the PC quiet");
+  "focus" = what they are working with should get the machine and everything else should go ("şu an yaptığım işlere
+  odaklan", "gereksizleri kapat", "Zoom'da toplantım var, gerisini kapat"). People work with several programs at once:
+  Jarvis's code keeps all that have a reason by itself, so do not list them;
+  "normal" = end either mode ("geldim", "işim bitti, her şeyi geri aç", "wake the computer up");
+  "close" = close only the programs named ("Docker'ı da kapat"); "status" = which mode, what is running, how full the
+  memory is;
+  "remember" = a rule for the future: `programs` are never to be closed ("Discord'u bir daha kapatma", "onu
+  kapatmamalıydın"), `close_programs` always ("Epic'i her seferinde kapat"); "forget" = drop the rule for `programs`;
+  "save_layout" = keep the programs in use as a named set ("bunu site işi diye kaydet"; `programs` only if they list
+  them, then `only` true); "open_layout" = switch to a stored set ("site işine geçiyorum", when
+  `records.computer.layouts` has one it means, or the owner clearly speaks of such a set); "delete_layout"; for these
+  three `layout` is its name, the stored one when it exists. "offers_off"/"offers_on" = Jarvis should stop/resume
+  proposing by itself to close idle programs. When Jarvis's last message proposed something (closing idle programs,
+  always keeping one open), a plain yes is "close" with those programs, or "remember"; a plain no is talk.
+  `programs`: for focus/standby the ones the owner said must stay, for close the ones to close. `only`: true when
+  nothing but `programs` may stay, also if in use ("sadece Chrome kalsın", "Chrome'da çalışıyorum, Claude dahil her
+  şeyi kapat"). `close_programs`: the ones they said must go although others stay ("Discord'u kapat ama kalanlar
+  dursun"). Use the names in `records.computer.applications`, or the owner's own word when none fits; never a guess.
+  Leave `reply` empty: Jarvis's code does it and says what it kept, closed and why.
+  When it is unclear whether the owner wants this at all (a bare "çıkıyorum" may be only a goodbye; "geldim" while
+  the mode is already normal is only a greeting) or which mode, choose talk and ask ONE short question that names the
+  choices in everyday words; their next message then settles it. Real sleep, shutdown and restart are not available:
+  say so and offer the quiet mode.
 - assign_commit: the owner says which roadmap task a commit belongs to, or that it is not a task ("f9b8dc6
   SHF-046", "149d43d görev değil"), usually after Jarvis asked. Set `project`, `commit` (the sha or its prefix as
   written) and `task_id` (null when it is not a task).
@@ -372,7 +410,17 @@ def records(conn: sqlite3.Connection, projects_dir: Path, preview: list[str], se
         "now_utc": facts["now_utc"], "projects": projects, "open_requests": open_requests,
         "next_task_offers": offers,
         "pending_approvals": facts["pending_approvals"], "recent_task_runs": runs,
-        "usage_limit_waits": facts["usage_limit_waits"], "research": research_records(conn)}, ensure_ascii=False)))
+        "usage_limit_waits": facts["usage_limit_waits"], "research": research_records(conn),
+        "computer": _computer(conn)}, ensure_ascii=False)))
+
+
+def _computer(conn: sqlite3.Connection) -> Optional[dict]:
+    from . import power
+    try:
+        return power.records(conn)
+    except Exception as e:  # noqa: BLE001 - the conversation works without it
+        log.warning("computer state not readable: %s", e)
+        return None
 
 
 # ---------------------------------------------------------------- Claude interpreter
@@ -814,6 +862,19 @@ def _act(conn: sqlite3.Connection, text: str, actor: str, ctx, r: dict) -> tuple
         action = ("Jarvis · cevap", [] if reply else done, None)
         if reply and done and "zaten" in done[0]:
             reply = done
+    elif intent == "power_mode":
+        from . import power
+        what = r.get("power_action")
+        if what in power.ACTIONS:
+            action = power.run(conn, what, r.get("programs"), "en" if en else "tr", actor, r.get("_received_at"),
+                               only=bool(r.get("only")), close=r.get("close_programs"),
+                               layout=r.get("layout"))
+            reply = []                               # code says what it did; the model's wording is not used
+        else:
+            intent = "talk"
+            note += [] if reply else ["Should I make the PC quiet, focus it on what you are working with, or bring it back to normal?"
+                                      if en else "Bilgisayarı sakin moda mı alayım, çalıştığın programlara mı odaklayayım, "
+                                                 "yoksa normale mi döndüreyim?"]
     elif intent == "repropose_request":
         expired = [k for k, v in conn.execute("SELECT request_id, status FROM remote_requests WHERE status = "
                                               "'APPROVAL_EXPIRED'").fetchall()]

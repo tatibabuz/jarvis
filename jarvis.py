@@ -571,6 +571,8 @@ def _start_lanes():
                                     connect, make_ctx, idle_s=60),
                    "answers": Lane("answers", lambda c, x, f: research.work_one(c, x, f, kind="question"),
                                    connect, make_ctx, idle_s=60)})
+    from core import usage
+    lanes.lanes["usage"] = Lane("usage", usage.Watcher(), connect, make_ctx, idle_s=usage.SAMPLE_S)
     holder["lanes"] = lanes
     return lanes.start()
 
@@ -926,6 +928,8 @@ def _tick(conn, poll_wait_s: int = 0, lanes=None) -> bool:
     """One pass. With `lanes` (serve) it stays fast: Claude work and long steps run in the background lanes."""
     from core.presence import observe, sample
     _reconcile(conn)
+    from core.power import keep_awake
+    keep_awake(conn)                         # nothing to do unless a power mode is on
     notifier, ids = _notifier(), _allowed_ids()
     ev = observe(conn, sample(), notifier)   # a return releases Jarvis-owned work before anything is due
     if ev:

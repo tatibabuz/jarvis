@@ -1,0 +1,12 @@
+{
+  "_comment": "Power modes (core/power.py, docs/POWER_MODES.md). Focus mode closes every application except the chosen one, listed here or not. policy is about standby: close = standby closes it too; focus = standby leaves it open. path = only processes whose path contains one of these (the Claude app, not Claude Code). tray = closing its window only hides it, so it is also asked to quit (never forced); tray_args = reopens it in the tray when it had no window. Protected programs are fixed in the code.",
+  "apps": [
+    {"name": "Chrome", "exe": ["chrome.exe"], "policy": "close", "reopen_args": "--restore-last-session"},
+    {"name": "Edge", "exe": ["msedge.exe"], "policy": "close", "reopen_args": "--restore-last-session"},
+    {"name": "Discord", "exe": ["discord.exe"], "policy": "close", "tray": true, "tray_args": "--start-minimized"},
+    {"name": "Zoom", "exe": ["zoom.exe"], "policy": "close", "tray": true},
+    {"name": "Epic Games", "exe": ["epicgameslauncher.exe"], "policy": "close", "tray": true, "tray_args": "-silent"},
+    {"name": "Claude", "exe": ["claude.exe"], "path": ["\\windowsapps\\claude_", "\\anthropicclaude\\"], "policy": "focus", "tray": true},
+    {"name": "Docker", "exe": ["docker desktop.exe"], "policy": "focus"}
+  ]
+}
