@@ -77,6 +77,18 @@ class ConversationTests(ChatBase):
         c = self.say("aklında ne var?", "talk", reply="Şunlar var Patron.")["payload"]["records"]["computer"]
         self.assertEqual((c["never_close"], c["layouts"]), (["Discord"], {"site işi": ["Chrome"]}))
 
+    def test_a_follow_up_is_shown_with_the_topic_of_the_exchange_not_the_selected_project(self):
+        """Live 2026-12-20: "durum nedir peki?" right after the memory question was answered with the project."""
+        self.say("jarvis ram ne durumda?", "power_mode", reply="", power_action="status")
+        p = self.say("durum nedir peki?", "power_mode", reply="", power_action="status")["payload"]
+        self.assertEqual([t.get("about") for t in p["conversation"][-2:]], ["computer", "computer"])
+        self.assertNotIn("focus_project", p)
+        self.say("demo ne durumda?", "project_progress", project="demo")
+        p = self.say("teşekkürler", "talk", reply="Rica ederim Patron.")["payload"]
+        self.assertEqual([t.get("about") for t in p["conversation"][-2:]], ["demo", "demo"])
+        p = self.say("peki?", "talk", reply="Buyur Patron.")["payload"]
+        self.assertEqual([t.get("about") for t in p["conversation"][-2:]], [None, None])
+
     def test_a_proposal_reaches_telegram_and_the_dialogue(self):
         pc.Watcher(self.win, lambda: 1.0, lambda: 0)(self.conn, mock.Mock(notifier=(n := mock.Mock())))
         habits.tell(self.conn, "Discord'u kapatayım mı?")

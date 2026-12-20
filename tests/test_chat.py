@@ -242,7 +242,7 @@ class SafetyTests(ChatBase):
         sent = self.say("peki ondan sonraki?", project="demo")
         conv = sent["payload"]["conversation"]
         self.assertEqual([c["text"] for c in conv[:2]], ["demo'da DM-002 neydi?", "Çıkarma fonksiyonu Patron."])
-        self.assertEqual(sent["payload"]["focus_project"], "demo")
+        self.assertEqual(sent["payload"]["selected_project"], "demo")
 
 
 
