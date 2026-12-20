@@ -29,7 +29,8 @@ programları kapatır: [Güç modları](docs/POWER_MODES.tr.md).*
   results) are looked up on the web, with sources.
 - **A quiet or a focused PC.** Say you are heading out and Jarvis closes the listed programs and saves power; ask it to
   focus and it keeps everything you are working with and closes the rest, then puts it all back. It learns your
-  rules and never forces a program to close. See [Power modes](docs/POWER_MODES.md)
+  rules and never forces a program to close. See [Power modes](docs/POWER_MODES.md). Other assistants can use the same
+  modes through [pcmodes](https://github.com/tatibabuz/pc-power-modes)
   ([Türkçe](docs/POWER_MODES.tr.md)).
 - **Optional:** phone calls for approvals (Netgsm SIP) and a local Turkish/English voice.
 

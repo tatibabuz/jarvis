@@ -16,7 +16,7 @@ Authority (deterministic; the model only proposes)
   the open question or decision (remote.answer_info: an option number, "beklet" or the owner's own words
   verbatim), cancel a request that has not started (remote.cancel), ask for the commit approval
   (commit_flow.propose) or the continuation approval (remote.continue_task), set a power mode of this computer
-  (core/power.py: reversible, closes programs only politely), check or take over the owner's
+  (core/pc.py: reversible, closes programs only politely), check or take over the owner's
   manual Claude Code work (remote.submit kind=manual; core/manual_work.py). Each of these at most creates an
   approval message; work starts and commits happen only through its single-use buttons, with ONE exception (owner
   requirement 2026-10-22): the planned next task of a project's roadmap that Jarvis proposed and asked about
@@ -415,9 +415,9 @@ def records(conn: sqlite3.Connection, projects_dir: Path, preview: list[str], se
 
 
 def _computer(conn: sqlite3.Connection) -> Optional[dict]:
-    from . import power
+    from . import pc
     try:
-        return power.records(conn)
+        return pc.records(conn)
     except Exception as e:  # noqa: BLE001 - the conversation works without it
         log.warning("computer state not readable: %s", e)
         return None
@@ -863,10 +863,10 @@ def _act(conn: sqlite3.Connection, text: str, actor: str, ctx, r: dict) -> tuple
         if reply and done and "zaten" in done[0]:
             reply = done
     elif intent == "power_mode":
-        from . import power
+        from . import pc
         what = r.get("power_action")
-        if what in power.ACTIONS:
-            action = power.run(conn, what, r.get("programs"), "en" if en else "tr", actor, r.get("_received_at"),
+        if what in pc.ACTIONS:
+            action = pc.run(conn, what, r.get("programs"), "en" if en else "tr", actor, r.get("_received_at"),
                                only=bool(r.get("only")), close=r.get("close_programs"),
                                layout=r.get("layout"))
             reply = []                               # code says what it did; the model's wording is not used

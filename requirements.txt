@@ -2,3 +2,4 @@ httpx>=0.27.0
 pydantic>=2.9.0
 keyring>=25.0.0
 numpy>=2.0.0
+pcmodes @ git+https://github.com/tatibabuz/pc-power-modes.git@320f1e6

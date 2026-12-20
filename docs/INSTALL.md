@@ -142,7 +142,7 @@ Jarvis never pushes.
 
 ## 7. Optional parts
 
-- **Power modes.** Nothing to install. Choose the programs standby closes in `config/power.json`:
+- **Power modes.** Nothing to install; do not run `pcmodes install`, because Jarvis does that part itself. Choose the programs standby closes in `config/power.json`:
   see [Power modes](POWER_MODES.md).
 - **Local voice** (microphone and speaker of the PC). The second command downloads the speech models:
 

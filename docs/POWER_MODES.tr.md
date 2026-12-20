@@ -99,5 +99,5 @@ Odak modu neyi kullandığına bakarak karar verir, seçilecek bir şey yok. Sak
 - Gizli sekmeler ve yarım kalan formlar geri gelmez.
 - Program kapatmak en çok belleği boşaltır. Elektrik kazancı bilgisayara göre değişir; prizden ölçmek gerekir.
 
-Kod: `core/power.py`, `core/usage.py`, `core/habits.py`, `core/audio.py`, `core/chat.py` (`power_mode`). Testler:
-`python -m unittest tests.test_power tests.test_usage tests.test_habits`.
+Kod: [pcmodes](https://github.com/tatibabuz/pc-power-modes) paketi; `core/pc.py` onu bağlar, `core/chat.py` (`power_mode`)
+cümleyi anlar. Testler: `python -m unittest tests.test_pc`; modların kendi testleri pcmodes'tadır.

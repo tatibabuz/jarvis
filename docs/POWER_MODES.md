@@ -99,5 +99,5 @@ Focus decides by what you use, so there is nothing to choose. For standby, edit 
 - Private browser windows and half-filled forms do not come back.
 - Closing programs mostly frees memory. How much electricity is saved depends on the PC; measure it at the socket.
 
-Code: `core/power.py`, `core/usage.py`, `core/habits.py`, `core/audio.py`, `core/chat.py` (intent `power_mode`). Tests:
-`python -m unittest tests.test_power tests.test_usage tests.test_habits`.
+Code: the package [pcmodes](https://github.com/tatibabuz/pc-power-modes), connected in `core/pc.py`, and `core/chat.py` (intent
+`power_mode`). Tests: `python -m unittest tests.test_pc`; the modes themselves are tested in pcmodes.
