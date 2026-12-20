@@ -73,3 +73,7 @@ Then talk to your bot. `jarvis.py --help` lists every command.
 
 The tests use a fake Claude and need no internet or Claude account. The real-voice tests in `test_voice` and
 `test_netgsm` also need the optional voice packages and models (`requirements-voice.txt`).
+
+## License
+
+[MIT](LICENSE). The optional voice packages and models (`requirements-voice.txt`) have their own licenses.
