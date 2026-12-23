@@ -1,0 +1,11 @@
+{
+  "_comment": "Getting to this PC from afar (core/reach.py). claude = the desktop app's application id; teamviewer = its program; profile = the Claude login (config/claude_profiles.json) whose account the owner's phone uses; folders = where the owner can start chats from the phone, by the name they say.",
+  "claude": "shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude",
+  "teamviewer": "C:\\Program Files\\TeamViewer\\TeamViewer.exe",
+  "profile": "primary",
+  "folders": {
+    "Jarvis": "C:\\jarvis",
+    "ShopFlow": "C:\\code\\ShopFlow",
+    "Game": "C:\\code\\game"
+  }
+}
