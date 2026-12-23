@@ -344,6 +344,7 @@ def project_return(conn: sqlite3.Connection, project: str, obs, notifier=None) -
 
 
 def watch_project(conn: sqlite3.Connection, project: str, ctx) -> None:
+    from .closing import finished
     from .config import load_project_config
     from .progress import state
     from .remote import observe_manual, session_dirs
@@ -356,8 +357,9 @@ def watch_project(conn: sqlite3.Connection, project: str, ctx) -> None:
     sync_commits(conn, cfg, obs.sessions, session_dirs(ctx))
     p = state(conn, cfg, obs)
     _journal(conn, project, obs, p)
-    _ask_unbound(conn, project, ctx)
-    _tell_settled_decisions(conn, cfg, ctx)
+    if not finished(conn, project):          # commits of a finished project are recorded, nothing is asked about them
+        _ask_unbound(conn, project, ctx)
+        _tell_settled_decisions(conn, cfg, ctx)
     project_return(conn, project, obs, ctx.notifier)
 
 
@@ -417,6 +419,7 @@ def session_summary(conn: sqlite3.Connection, project: str, s) -> Optional[str]:
 def away_offer_lines(conn: sqlite3.Connection, ctx=None, skip: frozenset = frozenset()) -> list[str]:
     """For the idle-time offer (core/presence.offer_on_away): every registered project where the owner's own work is
     in progress, with the step it is really on, and how to hand it over in words. Read-only."""
+    from .closing import finished
     from .config import load_project_config
     from .progress import state
     from .remote import RemoteContext, observe_manual
@@ -424,7 +427,7 @@ def away_offer_lines(conn: sqlite3.Connection, ctx=None, skip: frozenset = froze
     out = []
     for r in conn.execute("SELECT project_id FROM project_registry WHERE status = 'REGISTERED' ORDER BY project_id"):
         pid = r["project_id"]
-        if pid in skip:
+        if pid in skip or finished(conn, pid):
             continue
         try:
             cfg = load_project_config(pid, ctx.projects_dir)

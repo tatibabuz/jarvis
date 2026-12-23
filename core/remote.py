@@ -343,6 +343,9 @@ def submit(conn: sqlite3.Connection, text: str, actor: str, ctx: RemoteContext,
         return "Jarvis · kontrol zaten sürüyor", [
             f"Patron, {project} için kontrol zaten hazırlanıyor; sonucu birazdan yazacağım. İkinci bir kontrol "
             "açmadım."], project
+    from .closing import reopen
+    again = ["Bu projeyi tamamlandı diye kapatmıştım; yeni iş istediğin için yeniden açtım."] if status == "NEW" and \
+        project and not check and reopen(conn, project, actor) else []
     other = _open_request(conn, project) if status == "NEW" and project and not check else None
     if other:
         status, detail = "REFUSED", f"{project} için açık bir istek var: {describe(_row(conn, other))}"
@@ -368,6 +371,7 @@ def submit(conn: sqlite3.Connection, text: str, actor: str, ctx: RemoteContext,
     drop = "Vazgeçersen “vazgeç” yazman yeterli; ne durumda olduğunu istediğin zaman sorabilirsin."
     if kind == "manual":
         return "Jarvis · manuel çalışma", [
+            *again,
             *(["Depoyu ve Claude oturumlarını yalnızca okuyarak inceleyip testleri çalıştıracağım; sonucu yazacağım.",
                "Bu yalnızca bir kontrol: onay gerektirmez, hiçbir şey geliştirmem, hiçbir oturuma ve değişikliğe "
                "dokunmam."]
@@ -378,10 +382,12 @@ def submit(conn: sqlite3.Connection, text: str, actor: str, ctx: RemoteContext,
             drop], project
     if kind == "next":
         return "Jarvis · devam isteği alındı", [
+            *again,
             "Projenin yol haritasına ve durumuna bakıyorum; sıradaki görevi belirleyip yazacağım.",
             "Bu mesaj bir başlatma değil: iş yalnızca sana göndereceğim onay mesajında Onayla'ya basınca başlar.",
             drop], project
     return "Jarvis · görev isteği alındı", [
+        *again,
         "Projenin kodunu yalnızca okuyarak inceleyip neyin değişeceğini, işin ne zaman bitmiş sayılacağını ve nasıl "
         "kontrol edileceğini belirleyeceğim; planı onayına sunacağım." if ctx.scoper is not None else
         "İşin planını hazırlıyorum; eksik bilgi olursa burada soracağım.",
@@ -896,13 +902,14 @@ def draft(conn: sqlite3.Connection, row: sqlite3.Row, ctx: RemoteContext) -> Dra
                              "('PENDING','ACTIVE','WAITING_COMMIT')", (pid,)).fetchone()
     if open_plan:
         d.held = f"projede açık bir görev aralığı var ({open_plan['plan_id']})"
-    elif owner not in (O.HUMAN_ACTIVE, O.HANDOFF_READY):
+    elif owner not in (O.HUMAN_ACTIVE, O.HANDOFF_READY) and not (check and owner == O.WAITING_APPROVAL):
+        # a stopped task holds new work, never a read-only check (live 2026-12-24).
         # HANDOFF_READY: a new request is the owner's acknowledgement of the finished handback (as `takeover`).
         # Anything else (incl. WAITING_APPROVAL, which only a continuation may leave) waits for the owner.
         d.held = ("bu projede şu an kendi işim sürüyor; o bitince isteğine kendiliğinden geçerim" if owner in
                   (O.JARVIS_RUNNING, O.JARVIS_AUTHORIZED, O.RETURN_REQUESTED, O.PAUSED_RATE_LIMIT) else
                   "bu projede önceki işim senin kararını bekliyor; onu sürdürmemi istersen “devam et”, kendi işini "
-                  "baştan devralmamı istersen “devral” demen yeterli")
+                  "baştan devralmamı istersen “devral”, o işten vazgeçtiysen “o iş iptal” demen yeterli")
     if d.held:
         return d
     _, gate = registered_workspace_problems(conn, pid, repo, ctx.projects_dir)
@@ -2359,8 +2366,9 @@ def offer_next(conn: sqlite3.Connection, ctx: RemoteContext, project: str, after
     canonical task, its open decisions, its grounded scope, external or manual work in the way) and proposed with its
     start_task approval, which the owner answers in plain words (answer_next_offer) or with the buttons. Nothing starts
     without that answer. `announce`: the completion message to send first (None: the caller already sent it)."""
+    from .closing import finished
     from .planning import roadmap_ids
-    if ctx.notifier is None or done_task not in roadmap_ids(load_project_config(project, ctx.projects_dir)) or \
+    if finished(conn, project) or ctx.notifier is None or done_task not in roadmap_ids(load_project_config(project, ctx.projects_dir)) or \
             not _once(conn, f"next-offer:{after_run}"):
         return None                   # free-form work (not a roadmap step) does not lead to the roadmap's next task
     why = None

@@ -66,7 +66,8 @@ RETRY_MAX_MIN = 60          # back-off cap while Claude cannot interpret queued 
 INTENTS = ("talk", "continue_plan", "new_task", "answer_pending", "cancel_request", "request_commit", "resume_run",
            "repropose_request", "check_manual_work", "take_over_manual_work", "start_next_task",
            "decline_next_task", "session_status", "project_progress", "assign_commit", "research_business",
-           "web_question", "power_mode", "meeting", "remote_access")
+           "web_question", "power_mode", "meeting", "remote_access",
+           "finish_project", "drop_stopped_work")
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
@@ -87,6 +88,7 @@ SCHEMA = {
         "question": {"type": ["string", "null"]},
         "power_action": {"type": ["string", "null"]},
         "meeting_action": {"type": ["string", "null"]},
+        "finished": {"type": ["boolean", "null"]},
         "access": {"type": ["array", "null"], "items": {"type": "string", "enum": ["screen", "claude", "teamviewer",
                                                                                   "chats", "chats_off"]}},
         "folders": {"type": ["array", "null"], "items": {"type": "string"}},
@@ -260,6 +262,16 @@ Choose exactly one intent:
   ("Jarvis chatine girmem lazım", "chatlere ulaşamıyorum") needs the app and TeamViewer: ["claude", "teamviewer"].
   "Bilgisayara giremiyorum, aç" without more is ["screen", "claude", "teamviewer"]. Jarvis cannot click or type on the
   screen, and opens no other programs. A question ("Claude açık mı?") is talk, answered from `records`.
+- finish_project: the owner states that a whole project is finished, complete, live, or that Jarvis should leave it
+  alone ("proje komple bitti", "ShopFlow tamamlandı, kurcalama artık", "projenin tamamlandığını kabul et", "her iş bitti,
+  yapacak bir şey kalmadı"). Set `project`, `finished` true and leave `reply` empty: Jarvis's code records it, closes what
+  was left open and looks at the files without running anything. This wins over check_manual_work, also when the same
+  message says "doğrula", "incele" or "dosyalara bak": a check of single tasks is not what they want then. `finished`
+  false = they say it is not finished after all ("yok bitmedi, geri aç"). A question ("proje bitti mi?") is
+  project_progress; one finished task ("SHF-044 bitti") is not the project.
+- drop_stopped_work: the owner says an unfinished job of Jarvis is cancelled, does not exist any more or should be
+  ignored ("o eski iş iptal", "SHF-049 diye bir işimiz yok artık", "önceki işi görmezden gel"), without saying that the
+  project is finished. Set `project`, leave `reply` empty. An open request that only waits is cancel_request.
 - assign_commit: the owner says which roadmap task a commit belongs to, or that it is not a task ("f9b8dc6
   SHF-046", "149d43d görev değil"), usually after Jarvis asked. Set `project`, `commit` (the sha or its prefix as
   written) and `task_id` (null when it is not a task).
@@ -278,6 +290,8 @@ What Jarvis is doing at this moment is `projects[].jarvis_doing_now` (live: the 
 17/26" while tests run; null = nothing is running). "Başladın mı?", "ne yapıyorsun?", "bitti mi?" are answered
 from it first: a request's `detail` is the last reason it gave and may be old (e.g. a wait that is over). When it
 is null and the request shows no result yet, say Jarvis is between steps and will report.
+A project with `finished_by_owner` is finished because the owner said so. Say just that. Never bring up open or
+unverified tasks, unassigned commits, uncommitted files or a next task of it unless the owner asks about exactly that.
 Two kinds of work exist; never mix them up. Jarvis-managed work is in `recent_task_runs`, `open_requests` and
 `jarvis_managed`. The owner's manual Claude Code sessions (started in a terminal under any profile) are in
 `projects[].work_in_repository` for the projects in question: their state (ACTIVE = still working, IDLE = last
@@ -396,6 +410,7 @@ def _manual_preview(conn: sqlite3.Connection, cfg, session_dirs, procs) -> dict:
 
 def records(conn: sqlite3.Connection, projects_dir: Path, preview: list[str], session_dirs=None,
             procs: Optional[Callable[[], list[int]]] = None) -> dict:
+    from .closing import finished
     from .config import list_project_ids, load_project_config
     from .conversation import status_facts
     from .planning import accepted_progress, decision_state, effective_config
@@ -416,8 +431,12 @@ def records(conn: sqlite3.Connection, projects_dir: Path, preview: list[str], se
                 "jarvis": next((p for p in facts["projects"] if p["project"] == pid), {}),
                 # what Jarvis is doing in this project at this very moment (core/activity.py); None = nothing
                 "jarvis_doing_now": activity.describe(activity.current(conn, pid))}
+        done = finished(conn, pid)
+        if done:
+            item["finished_by_owner"] = done
         if pid in preview:
-            item["plan_preview"] = _plan_preview(conn, cfg)
+            if not done:
+                item["plan_preview"] = _plan_preview(conn, cfg)
             if session_dirs is not None:
                 item["work_in_repository"] = _manual_preview(conn, cfg, session_dirs, procs)
         projects.append(item)
@@ -738,8 +757,14 @@ def handle(conn: sqlite3.Connection, text: str, actor: str, ctx, fallback: Calla
     return "", [], None
 
 
+def _name(ctx, project: str) -> str:
+    from .config import load_project_config
+    return load_project_config(project, ctx.projects_dir).display_name
+
+
 def _act(conn: sqlite3.Connection, text: str, actor: str, ctx, r: dict) -> tuple[str, list[str], Optional[str]]:
     """Validate Claude's interpretation against the records and run the matching non-privileged action."""
+    from . import closing
     from . import projects as prj
     from . import remote as rm
     from .config import list_project_ids
@@ -778,7 +803,7 @@ def _act(conn: sqlite3.Connection, text: str, actor: str, ctx, r: dict) -> tuple
         "SELECT * FROM remote_requests WHERE status IN ('NEW', 'NEEDS_INFO', 'NEEDS_DECISION', 'HELD', 'PROPOSED', "
         "'ARMED', 'READY', 'VERIFIED', 'ACCEPTANCE')")}
     if intent in ("continue_plan", "new_task", "check_manual_work", "take_over_manual_work", "session_status",
-                  "project_progress") and target is None:
+                  "project_progress", "finish_project", "drop_stopped_work") and target is None:
         intent, reply = "talk", reply or []
         note.append("Which project do you mean? " + ", ".join(ids) if en else
                     "Hangi projeden söz ediyorsun? Kayıtlı projeler: " + ", ".join(ids))
@@ -803,7 +828,26 @@ def _act(conn: sqlite3.Connection, text: str, actor: str, ctx, r: dict) -> tuple
                                         project=target, interpreted="approve")
         if answered:
             action, reply, intent = answered, [], "start_next_task"
-    if intent == "continue_plan":
+    if intent == "project_progress" and closing.finished(conn, target):
+        action = ("Jarvis", closing.answer(_name(ctx, target), closing.finished(conn, target), en), target)
+        reply = []
+    elif intent in ("finish_project", "drop_stopped_work"):
+        name, reply = _name(ctx, target), []
+        if intent == "drop_stopped_work":
+            lines = closing.drop(conn, target, name, actor, en)
+        elif r.get("finished") is True:
+            from .config import load_project_config
+            lines = closing.finish(conn, target, name, load_project_config(target, ctx.projects_dir).repo_path, text, actor, en)
+        elif r.get("finished") is False:
+            opened = closing.reopen(conn, target, actor)
+            lines = [(f"{name} is open again." if opened else f"{name} was not marked as finished.") if en else
+                     (f"Tamam Patron, {name} projesini yeniden açtım." if opened else
+                      f"{name} zaten açık duruyor Patron.")]
+        else:
+            lines = [f"Is {name} finished, so that I leave it alone?" if en else
+                     f"{name} tamamen bitti mi Patron? “Bitti” dersen artık onunla ilgilenmem."]
+        action = ("Jarvis", lines, target)
+    elif intent == "continue_plan":
         hint = (r.get("task_id") or "").strip().upper()
         action = rm.submit(conn, "sıradaki görev" + (f"\ngörev: {hint}" if re.fullmatch(r"[A-Z][A-Z0-9]*-\d+", hint)
                                                        else ""), actor, ctx, project_hint=target, kind="next")
