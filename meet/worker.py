@@ -186,19 +186,21 @@ class Meeting:
         """None = let in; otherwise why not."""
         box = page.get_by_role("textbox", name=re.compile("your name", re.I))
         ask = page.get_by_role("button", name=re.compile("^(ask to join|join now)$", re.I))
-        got_it = page.get_by_role("button", name=re.compile("^got it$", re.I))
+        # what Meet puts over the page first (seen 2026-12-23): Jarvis has a voice but no camera
+        over = page.get_by_role("button", name=re.compile("^(got it|use microphone|continue without camera)$", re.I))
         asked, end = False, time.monotonic() + DOOR_S
         while time.monotonic() < end:
             if self.stopped():
                 return "asked"
             if page.locator(LEAVE).count():
                 return None
+            if over.count():
+                over.first.click()
+                page.wait_for_timeout(500)
             m = REFUSED.search(page.locator("body").inner_text())
             if m:
                 return "refused: " + m.group(0).strip()[:200]
             if not asked:
-                if got_it.count():
-                    got_it.first.click()
                 if box.count() and box.first.is_visible() and box.first.input_value() != self.job["name"]:
                     box.first.fill(self.job["name"])
                 if ask.count() and ask.first.is_enabled():
