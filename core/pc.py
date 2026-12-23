@@ -8,6 +8,7 @@ from typing import Any
 
 from pcmodes import habits, power, store, usage
 
+from . import meet
 from .audit import log_event
 from .config import CONFIG_DIR
 from .db import transaction
@@ -42,7 +43,16 @@ def _tell(conn, text: str) -> None:
         _notifier.send(conn, f"power:{int(time.time())}", power.say(habits.load(conn)["lang"], "title"), [text])
 
 
+def _config(path=None, _read=store.config) -> dict:
+    """While Jarvis is in a meeting, its Chrome window must not be closed by a mode (the owner's Chrome stays too)."""
+    cfg = _read(path)
+    if meet.in_call.is_set():
+        cfg = {**cfg, "never_touch": [*cfg.get("never_touch", []), "chrome.exe"]}
+    return cfg
+
+
 store.config_path = CONFIG_DIR / "power.json"
+store.config = _config
 power.audit, habits.tell = _audit, _tell
 usage.busy = lambda: {"Claude"} if _claude_busy() else set()
 power.TEXTS.update(

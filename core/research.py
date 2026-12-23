@@ -507,6 +507,10 @@ class ClaudeResearcher:
         return self._run(conn, prompt, "research_question.md", ANSWER_SCHEMA, ["WebSearch", "WebFetch"],
                          timeout_s=300)
 
+    def meeting(self, conn: sqlite3.Connection, notes: dict, schema: dict) -> dict:
+        """The report of a meeting (core/meet.py) from its transcript; no tools."""
+        return self._run(conn, json.dumps(notes, ensure_ascii=False), "meeting_report.md", schema, [])
+
     def review(self, conn: sqlite3.Connection, subject: str, found: dict, probe: Optional[dict],
                folder: Path) -> dict:
         shots = [f"{k}.png" for k in ("telefon", "bilgisayar", "telefon-uzun")

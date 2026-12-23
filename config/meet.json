@@ -1,0 +1,5 @@
+{
+  "_comment": "Google Meet (core/meet.py, meet/worker.py). home = the meeting folder outside the repository: its own Python (venv), the speech model (model) and one folder per meeting (meetings), notes included.",
+  "home": "C:\\jarvis-meet",
+  "name": "Jarvis"
+}

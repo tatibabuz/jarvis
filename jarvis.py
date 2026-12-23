@@ -573,6 +573,8 @@ def _start_lanes():
                                    connect, make_ctx, idle_s=60)})
     from core import pc
     lanes.lanes["usage"] = Lane("usage", pc.Watcher(), connect, make_ctx, idle_s=pc.SAMPLE_S)
+    from core import meet
+    lanes.lanes["meet"] = Lane("meet", meet.work_one, connect, make_ctx, idle_s=meet.WATCH_S)
     holder["lanes"] = lanes
     return lanes.start()
 

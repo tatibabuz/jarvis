@@ -13,6 +13,7 @@ press, a status command or a cancellation is read and answered while Claude work
              quick question never waits behind a report;
   watch      about once a minute, the owner's own work in every project (core/watch.watch_pass): sessions, the
              step in progress, commits bound to tasks, and handing a project back when the owner works in it;
+  meet       every few seconds while Jarvis is in a Google Meet call, what its worker reports (core/meet.py).
   usage      every few seconds, which applications are in use (core/pc.py), for the power modes.
 
 Exactly one thread per lane, each with its own SQLite connection and notifier; a lane handles one item at a time,
