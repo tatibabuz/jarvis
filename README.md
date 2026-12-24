@@ -32,6 +32,12 @@ programları kapatır: [Güç modları](docs/POWER_MODES.tr.md).*
   rules and never forces a program to close. See [Power modes](docs/POWER_MODES.md). Other assistants can use the same
   modes through [pcmodes](https://github.com/tatibabuz/pc-power-modes)
   ([Türkçe](docs/POWER_MODES.tr.md)).
+- **Reach your PC from afar.** Ask it to wake the screen, open the Claude app or TeamViewer, or start Claude's Remote
+  Control so that you can begin chats from your phone. It says "ready" only for what it saw working, and leaves
+  passwords and consent questions to you.
+- **Closes what is over.** Say that a project is finished, or that an old job is cancelled, and it stops asking about it.
+- **Google Meet notes (optional, new).** Send a Meet link and Jarvis asks to join as its own participant, says that it
+  takes notes, marks what you tell it to save and sends a report afterwards. Speech is recognised on your PC.
 - **Optional:** phone calls for approvals (Netgsm SIP) and a local Turkish/English voice.
 
 ## Requirements
@@ -39,7 +45,7 @@ programları kapatır: [Güç modları](docs/POWER_MODES.tr.md).*
 - Windows 10/11, Python 3.12
 - Git, and Claude Code with a Claude subscription (Pro/Max), logged in; one or two accounts
 - A dedicated Telegram bot (from [@BotFather](https://t.me/BotFather))
-- Chrome or Edge, only for the website screenshots
+- Chrome or Edge, only for the website screenshots; Chrome for Google Meet
 
 ## Getting started
 

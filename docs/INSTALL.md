@@ -16,7 +16,7 @@ Jarvis runs on your own Windows PC; nothing has to be opened on your router.
 | Claude Code | `winget install Anthropic.ClaudeCode` ([other ways to install it](https://code.claude.com/docs/en/setup)) |
 | A Claude subscription | Pro or Max. Jarvis uses your Claude Code login, not an API key. One account is enough. |
 | Telegram | On your phone or PC |
-| Chrome or Edge | Only for website screenshots in business research reports |
+| Chrome or Edge | Only for website screenshots in business research reports; Google Meet needs Chrome |
 
 Open a **new** PowerShell window after installing these, so that they are found. Check:
 
@@ -152,6 +152,32 @@ Jarvis never pushes.
   .venv\Scripts\python jarvis.py voice-chat
   ```
 
+- **Reaching the PC from afar.** Waking the screen and opening the Claude app or TeamViewer need no setup beyond having
+  those programs; their locations are in `config/reach.json`. For starting chats from your phone, list your folders under
+  `folders` there, then once per folder open a terminal, run the commands below and answer Claude's questions yourself.
+  Stop it with Ctrl+C when it shows an address; from then on Jarvis can start it.
+
+  ```powershell
+  cd C:\code\my-app
+  claude remote-control
+  ```
+
+  This uses the login of the profile named in `config/reach.json`. If that profile has a `config_dir`, set
+  `$env:CLAUDE_CONFIG_DIR` to that folder first.
+- **Google Meet notes.** This part is new: it was tried on a stand-in meeting page, not yet in a full real call. It needs
+  Chrome, the local voice above, about 2.5 GB of disk space and preferably a graphics card with DirectX 12. Everything
+  lives in the folder named `home` in `config/meet.json`:
+
+  ```powershell
+  py -3.12 -m venv C:\jarvis-meet\venv
+  C:\jarvis-meet\venv\Scripts\pip install numpy==2.5.5 onnxruntime-directml==1.24.4 playwright==1.66.1
+  mkdir C:\jarvis-meet\model\onnx
+  $m = "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/main"
+  foreach ($f in "config.json", "generation_config.json", "preprocessor_config.json", "tokenizer.json", "onnx/encoder_model_fp16.onnx", "onnx/decoder_model_fp16.onnx", "onnx/decoder_with_past_model_fp16.onnx") { curl.exe -L --fail -o "C:\jarvis-meet\model\$f" "$m/$f" }
+  ```
+
+  Tell the people in the call that notes are taken; Jarvis also says so when it joins. The text goes to Claude for the
+  report, the sound stays on your PC.
 - **Phone calls for approvals.** Needs a paid Netgsm (Turkey) line. Run `jarvis.py phone-setup` and
   `jarvis.py netgsm-setup`, set `"provider": "netgsm"` in `config/phone.json`, then restart Jarvis.
 
